@@ -343,13 +343,16 @@ table.data-table tbody tr:last-child td{border-bottom:none}
         <div id="suratAlert"></div>
         <div class="alert alert-info" style="margin-bottom:14px">
           <strong>Cetak Surat Pernyataan Izin Orang Tua/Wali</strong> untuk peserta JUMBARA PMR XII PMI Kabupaten Pemalang Tahun 2026.
-          Data otomatis diambil dari sheet JUMBARA. Klik tombol <strong>"Cetak Surat"</strong> pada baris siswa untuk download PDF.
+          Data otomatis diambil dari sheet JUMBARA. Pilih salah satu:
+          <br>&bull; Klik <strong>"Cetak Surat"</strong> per baris untuk cetak 1 siswa
+          <br>&bull; Klik <strong>"Cetak Rekap Total"</strong> di toolbar atas untuk cetak semua siswa jadi 1 PDF multi-halaman
         </div>
         <div class="toolbar">
           <input type="text" id="suratSearchInput" class="search-input" placeholder="Cari nama / NISN / kelas...">
           <select id="suratFilterClass" class="filter-select"><option value="">Semua Kelas</option></select>
           <select id="suratFilterGender" class="filter-select"><option value="">Semua</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
           <button class="btn btn-gray btn-sm" id="btnSuratRefresh">Refresh</button>
+          <button class="btn btn-red btn-sm" id="btnCetakRekap" title="Cetak semua surat izin jadi 1 PDF multi-halaman">Cetak Rekap Total (<span id="rekapCount">-</span>)</button>
         </div>
         <div class="table-card">
           <div class="table-wrap">
@@ -706,6 +709,9 @@ function renderSuratList() {
     }
     return true;
   });
+  // update count di tombol rekap (selalu, walau kosong)
+  const rc = $('rekapCount');
+  if (rc) rc.textContent = list.length;
   const tbody = $('suratTbody');
   if (list.length === 0) {
     tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><div>Tidak ada data yang cocok</div></td></tr>';
@@ -726,6 +732,35 @@ function renderSuratList() {
       '<td><div class="row-actions"><button class="btn btn-red btn-sm" onclick="handleCetakSurat(\'' + id + '\')" ' + (incomplete ? ' title="Data belum lengkap, surat akan tetap dicetak dengan field kosong"' : '') + '>Cetak Surat' + warnIcon + '</button></div></td>' +
     '</tr>';
   }).join('');
+}
+
+async function handleCetakRekap() {
+  clearAlert('suratAlert');
+  const btn = $('btnCetakRekap');
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner"></span> Membuat rekap...';
+  btn.disabled = true;
+  try {
+    const r = await apiGet({ action:'generateAllLetters', pin:adminPin });
+    if (r.error) { showAlert('suratAlert','error',r.error); return; }
+    const b64 = r.pdf;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type:'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = r.filename || 'Rekap_Surat_Izin_JUMBARA.pdf';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showAlert('suratAlert','success','Rekap ' + r.count + ' surat izin berhasil diunduh. File berisi ' + r.count + ' halaman (1 surat per halaman).');
+  } catch (e) {
+    showAlert('suratAlert','error','Gagal membuat rekap: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
 }
 
 async function handleCetakSurat(identifier) {
@@ -1098,6 +1133,7 @@ async function init() {
   $('suratSearchInput').addEventListener('input', renderSuratList);
   $('suratFilterClass').addEventListener('change', renderSuratList);
   $('suratFilterGender').addEventListener('change', renderSuratList);
+  $('btnCetakRekap').addEventListener('click', handleCetakRekap);
 
   // drawer events
   $('btnCloseDrawer').addEventListener('click', closeDrawer);

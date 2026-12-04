@@ -1034,54 +1034,75 @@ async function handleSyncMembers() {
   }
 }
 
+let SURAT_INFO = null;
+
 async function loadConfigInfo() {
+  // Selalu coba tampilkan info surat (dari cache atau fetch fresh)
+  if (!SURAT_INFO) {
+    try {
+      const sf = await apiGet({ action:'fields' });
+      if (sf.surat) SURAT_INFO = sf.surat;
+    } catch (e) { /* ignore */ }
+  }
+  const surat = SURAT_INFO || {
+    judul:'SURAT PERNYATAAN IZIN ORANG TUA / WALI', asalSekolah:'SMP Negeri 1 Moga',
+    tingkatanPMR:'Madya', namaKegiatan:'JUMBARA PMR XII PMI KABUPATEN PEMALANG TAHUN 2026',
+    hariTanggal:'Jumat-Minggu, 18-20 Desember 2026',
+    tempatKegiatan:'PTPN IX Semugih, Kec. Moga, Kab. Pemalang',
+    penyelenggara:'PMI Kabupaten Pemalang', tempatTanggalSurat:'Pemalang, 28 November 2026'
+  };
+  const suratInfoHtml = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--gray-200)"><strong>Detail Surat Izin:</strong><br>' +
+    '- Judul: ' + escapeHtml(surat.judul) + '<br>' +
+    '- Asal Sekolah: ' + escapeHtml(surat.asalSekolah) + '<br>' +
+    '- Tingkatan PMR: ' + escapeHtml(surat.tingkatanPMR) + '<br>' +
+    '- Kegiatan: ' + escapeHtml(surat.namaKegiatan) + '<br>' +
+    '- Hari/Tanggal: ' + escapeHtml(surat.hariTanggal) + '<br>' +
+    '- Tempat: ' + escapeHtml(surat.tempatKegiatan) + '<br>' +
+    '- Penyelenggara: ' + escapeHtml(surat.penyelenggara) + '<br>' +
+    '- Tanggal Surat: ' + escapeHtml(surat.tempatTanggalSurat) + '</div>';
+
+  // Coba getConfig
   try {
     const r = await apiGet({ action:'getConfig', pin:adminPin });
     if (r.error) {
-      $('serverInfo').innerHTML = '<span style="color:#dc2626">' + escapeHtml(r.error) + '</span>';
+      $('memberCount').textContent = '-';
+      $('memberList').innerHTML = '<div style="padding:14px;text-align:center;color:var(--gray-500);font-size:13px">' + escapeHtml(r.error) + '<br><button class="btn btn-gray btn-sm" style="margin-top:8px" onclick="loadConfigInfo()">Coba lagi</button></div>';
+      $('serverInfo').innerHTML = '<div style="color:#dc2626;margin-bottom:8px">' + escapeHtml(r.error) + '</div><button class="btn btn-gray btn-sm" onclick="loadConfigInfo()">Coba lagi</button>' + suratInfoHtml;
       return;
     }
     const c = r.config;
     $('memberCount').textContent = c.memberCount || 0;
-    // Render member list
-    const members = c.members || [];
-    if (members.length === 0) {
-      $('memberList').innerHTML = '<div style="padding:14px;text-align:center;color:var(--gray-500);font-size:13px">Belum ada anggota terdaftar. Klik "Sync Daftar Anggota" untuk mengisi.</div>';
-    } else {
-      $('memberList').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px">' +
-        '<thead><tr style="background:var(--gray-50);position:sticky;top:0">' +
-        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">No</th>' +
-        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">Nama</th>' +
-        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">NISN (PIN)</th>' +
-        '</tr></thead><tbody>' +
-        members.map((m, i) => '<tr><td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + (i+1) + '</td>' +
-        '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + escapeHtml(m.nama) + '</td>' +
-        '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100);font-family:monospace;color:var(--red);font-weight:600">' + escapeHtml(m.nisn) + '</td></tr>').join('') +
-        '</tbody></table>';
-    }
-    // Server info
-    let suratInfo = '';
-    try {
-      const sf = await apiGet({ action:'fields' });
-      if (sf.surat) {
-        suratInfo = '<br><strong>Detail Surat Izin:</strong><br>' +
-          '- Judul: ' + escapeHtml(sf.surat.judul) + '<br>' +
-          '- Asal Sekolah: ' + escapeHtml(sf.surat.asalSekolah) + '<br>' +
-          '- Tingkatan PMR: ' + escapeHtml(sf.surat.tingkatanPMR) + '<br>' +
-          '- Kegiatan: ' + escapeHtml(sf.surat.namaKegiatan) + '<br>' +
-          '- Hari/Tanggal: ' + escapeHtml(sf.surat.hariTanggal) + '<br>' +
-          '- Tempat: ' + escapeHtml(sf.surat.tempatKegiatan) + '<br>' +
-          '- Penyelenggara: ' + escapeHtml(sf.surat.penyelenggara) + '<br>' +
-          '- Tanggal Surat: ' + escapeHtml(sf.surat.tempatTanggalSurat);
-      }
-    } catch (e) { /* ignore */ }
+    renderMemberList(c.members || []);
     $('serverInfo').innerHTML =
       '<strong>Auth:</strong> Admin login pakai PIN admin; Siswa login pakai NISN sebagai PIN<br>' +
       '<strong>PIN Admin aktif:</strong> ' + (c.adminPin ? escapeHtml(c.adminPin) : '(belum diset)') + '<br>' +
-      '<strong>Total anggota:</strong> ' + (c.memberCount || 0) + ' siswa' + suratInfo;
+      '<strong>Total anggota:</strong> ' + (c.memberCount || 0) + ' siswa' + suratInfoHtml;
   } catch (e) {
-    $('serverInfo').innerHTML = '<span style="color:#dc2626">Gagal memuat info: ' + escapeHtml(e.message) + '</span>';
+    // Network error — tetap tampilkan info surat
+    $('memberCount').textContent = '-';
+    $('memberList').innerHTML = '<div style="padding:14px;text-align:center;color:var(--gray-500);font-size:13px">Gagal memuat daftar anggota.<br><button class="btn btn-gray btn-sm" style="margin-top:8px" onclick="loadConfigInfo()">Coba lagi</button></div>';
+    $('serverInfo').innerHTML =
+      '<div style="color:#dc2626;margin-bottom:8px"><strong>Gagal memuat info config:</strong> ' + escapeHtml(e.message) + '</div>' +
+      '<button class="btn btn-gray btn-sm" onclick="loadConfigInfo()">Coba lagi</button>' +
+      suratInfoHtml;
   }
+}
+
+function renderMemberList(members) {
+  if (!members || members.length === 0) {
+    $('memberList').innerHTML = '<div style="padding:14px;text-align:center;color:var(--gray-500);font-size:13px">Belum ada anggota terdaftar. Klik "Sync Daftar Anggota" untuk mengisi.</div>';
+    return;
+  }
+  $('memberList').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px">' +
+    '<thead><tr style="background:var(--gray-50);position:sticky;top:0">' +
+    '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">No</th>' +
+    '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">Nama</th>' +
+    '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">NISN (PIN)</th>' +
+    '</tr></thead><tbody>' +
+    members.map((m, i) => '<tr><td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + (i+1) + '</td>' +
+    '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + escapeHtml(m.nama) + '</td>' +
+    '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100);font-family:monospace;color:var(--red);font-weight:600">' + escapeHtml(m.nisn) + '</td></tr>').join('') +
+    '</tbody></table>';
 }
 
 /* ---------- NAVIGATION ---------- */

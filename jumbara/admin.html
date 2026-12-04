@@ -185,6 +185,37 @@ table.data-table tbody tr:last-child td{border-bottom:none}
   .menu-toggle{background:var(--gray-100);border:1px solid var(--gray-200);width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .drawer{max-width:100%}
 }
+@media (max-width:640px){
+  /* Force table to fit container on mobile */
+  table.data-table { min-width: 0 !important; font-size: 12px; width: 100% !important; }
+  table.table-wrap, .table-wrap { overflow-x: hidden; }
+  /* Hide non-essential columns on mobile */
+  table.data-table thead th:nth-child(1),
+  table.data-table tbody td:nth-child(1),  /* No */
+  table.data-table thead th:nth-child(5),
+  table.data-table tbody td:nth-child(5),  /* NISN */
+  table.data-table thead th:nth-child(6),
+  table.data-table tbody td:nth-child(6),  /* Ortu */
+  table.data-table thead th:nth-child(7),
+  table.data-table tbody td:nth-child(7)   /* Status Data */
+  { display: none !important; }
+  /* More compact cells on mobile */
+  table.data-table th, table.data-table td { padding: 8px 6px; }
+  table.data-table thead th { font-size: 10px; }
+  .cell-name { gap: 6px; }
+  .cell-name .row-avatar { width: 28px; height: 28px; font-size: 11px; }
+  .cell-name .nisn-text { display: none; }
+  .cell-name .name-text { font-size: 12px; }
+  .badge-class { font-size: 10px; padding: 2px 6px; }
+  .btn-sm { padding: 6px 8px; font-size: 11px; white-space: nowrap; }
+  .toolbar { padding: 10px; gap: 6px; flex-wrap: wrap; }
+  .search-input { min-width: 100%; font-size: 13px; }
+  .filter-select { font-size: 13px; padding: 8px 10px; flex: 1; min-width: 0; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .stat-card { padding: 14px 12px; }
+  .stat-icon { width: 36px; height: 36px; font-size: 16px; }
+  .stat-info .value { font-size: 18px; }
+}
 .backdrop-mobile{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;display:none}
 .backdrop-mobile.open{display:block}
 </style>
@@ -230,6 +261,10 @@ table.data-table tbody tr:last-child td{border-bottom:none}
       <div class="nav-item" data-view="students">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Data Siswa
+      </div>
+      <div class="nav-item" data-view="surat">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Cetak Surat Izin
       </div>
       <div class="nav-item" data-view="config">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -298,6 +333,29 @@ table.data-table tbody tr:last-child td{border-bottom:none}
             <table class="data-table">
               <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>L/P</th><th>NISN</th><th>Ortu</th><th>Status</th><th>Aksi</th></tr></thead>
               <tbody id="studentsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== CETAK SURAT IZIN ========== -->
+      <section id="viewSurat" class="hidden">
+        <div id="suratAlert"></div>
+        <div class="alert alert-info" style="margin-bottom:14px">
+          <strong>Cetak Surat Pernyataan Izin Orang Tua/Wali</strong> untuk peserta JUMBARA PMR XII PMI Kabupaten Pemalang Tahun 2026.
+          Data otomatis diambil dari sheet JUMBARA. Klik tombol <strong>"Cetak Surat"</strong> pada baris siswa untuk download PDF.
+        </div>
+        <div class="toolbar">
+          <input type="text" id="suratSearchInput" class="search-input" placeholder="Cari nama / NISN / kelas...">
+          <select id="suratFilterClass" class="filter-select"><option value="">Semua Kelas</option></select>
+          <select id="suratFilterGender" class="filter-select"><option value="">Semua</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
+          <button class="btn btn-gray btn-sm" id="btnSuratRefresh">Refresh</button>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table surat-table">
+              <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>L/P</th><th>NISN</th><th>Ortu</th><th>Status Data</th><th>Aksi</th></tr></thead>
+              <tbody id="suratTbody"></tbody>
             </table>
           </div>
         </div>
@@ -532,8 +590,10 @@ async function loadAdminData() {
     if (r.fields) FIELDS = r.fields;
     allStudents = r.students || [];
     populateClassFilter();
+    populateSuratClassFilter();
     renderDashboard();
     renderStudentsList();
+    renderSuratList();
   } catch (e) {
     showAlert('studentsAlert','error','Gagal memuat data: ' + e.message);
   }
@@ -624,6 +684,96 @@ function renderStudentsList() {
     '<td><div class="row-actions"><button class="btn btn-blue btn-sm" onclick="openDrawer(\'' + escapeHtml(s.nisn || s.no) + '\')">Edit</button></div></td>' +
   '</tr>').join('');
 }
+
+/* ---------- CETAK SURAT LIST ---------- */
+function populateSuratClassFilter() {
+  const classes = [...new Set(allStudents.map(s => s.kelas).filter(Boolean))].sort();
+  const sel = $('suratFilterClass');
+  sel.innerHTML = '<option value="">Semua Kelas</option>' +
+    classes.map(c => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
+}
+
+function renderSuratList() {
+  const q = ($('suratSearchInput').value || '').toLowerCase().trim();
+  const fc = $('suratFilterClass').value;
+  const fg = $('suratFilterGender').value;
+  let list = allStudents.filter(s => {
+    if (fc && s.kelas !== fc) return false;
+    if (fg && s.jenis_kelamin !== fg) return false;
+    if (q) {
+      const hay = ((s.nama_lengkap||'') + ' ' + (s.nisn||'') + ' ' + (s.kelas||'') + ' ' + (s.nama_ortu||'')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const tbody = $('suratTbody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><div>Tidak ada data yang cocok</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(s => {
+    const id = escapeHtml(s.nisn || s.no);
+    const incomplete = !isComplete(s);
+    const warnIcon = incomplete ? ' <span style="color:var(--amber)" title="Data belum lengkap">&#9888;</span>' : '';
+    return '<tr>' +
+      '<td>' + escapeHtml(s.no || '-') + '</td>' +
+      '<td>' + cellNameHtml(s) + '</td>' +
+      '<td><span class="badge-class">' + escapeHtml(s.kelas || '-') + '</span></td>' +
+      '<td>' + genderBadge(s) + '</td>' +
+      '<td style="font-size:12px">' + escapeHtml(s.nisn || '-') + '</td>' +
+      '<td style="font-size:12px">' + escapeHtml(s.nama_ortu || '-') + '</td>' +
+      '<td>' + completeBadge(s) + '</td>' +
+      '<td><div class="row-actions"><button class="btn btn-red btn-sm" onclick="handleCetakSurat(\'' + id + '\')" ' + (incomplete ? ' title="Data belum lengkap, surat akan tetap dicetak dengan field kosong"' : '') + '>Cetak Surat' + warnIcon + '</button></div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function handleCetakSurat(identifier) {
+  clearAlert('suratAlert');
+  const s = findStudent(identifier);
+  if (!s) { showAlert('suratAlert','error','Siswa tidak ditemukan'); return; }
+  const targetId = (s.nisn || s.no || '').toString();
+  // Pakai button yang diklik untuk loading state
+  const btns = document.querySelectorAll('#suratTbody button');
+  let btn = null;
+  btns.forEach(b => { if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(identifier)) btn = b; });
+  if (btn) {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Membuat...';
+    btn.disabled = true;
+    try {
+      await _doCetakSurat(targetId, s);
+    } finally {
+      btn.innerHTML = orig;
+      btn.disabled = false;
+    }
+  } else {
+    await _doCetakSurat(targetId, s);
+  }
+}
+
+async function _doCetakSurat(targetId, s) {
+  try {
+    const r = await apiGet({ action:'generateLetter', nisn:targetId, pin:adminPin });
+    if (r.error) { showAlert('suratAlert','error',r.error); return; }
+    const b64 = r.pdf;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type:'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = r.filename || ('Surat_Izin_' + (s.nama_lengkap||'siswa') + '.pdf');
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showAlert('suratAlert','success','Surat izin untuk ' + (s.nama_lengkap||'siswa') + ' berhasil diunduh.');
+  } catch (e) {
+    showAlert('suratAlert','error','Gagal membuat surat: ' + e.message);
+  }
+}
+// expose agar bisa dipanggil dari onclick
+window.handleCetakSurat = handleCetakSurat;
 
 /* ---------- DRAWER (DETAIL & EDIT) ---------- */
 function findStudent(identifier) {
@@ -902,13 +1052,14 @@ async function loadConfigInfo() {
 
 /* ---------- NAVIGATION ---------- */
 function switchView(view) {
-  ['dashboard','students','config'].forEach(v => {
+  ['dashboard','students','surat','config'].forEach(v => {
     $('view' + v.charAt(0).toUpperCase() + v.slice(1)).classList.toggle('hidden', v !== view);
   });
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
     dashboard: ['Dashboard','Ringkasan data peserta JUMBARA'],
     students:  ['Data Siswa','Kelola data seluruh peserta'],
+    surat:     ['Cetak Surat Izin','Generate surat izin ortu (PDF) per siswa'],
     config:    ['Konfigurasi','PIN admin & daftar anggota (NISN)']
   };
   $('pageTitle').textContent = titles[view][0];
@@ -941,6 +1092,12 @@ async function init() {
   $('searchInput').addEventListener('input', renderStudentsList);
   $('filterClass').addEventListener('change', renderStudentsList);
   $('filterGender').addEventListener('change', renderStudentsList);
+
+  // surat view events
+  $('btnSuratRefresh').addEventListener('click', loadAdminData);
+  $('suratSearchInput').addEventListener('input', renderSuratList);
+  $('suratFilterClass').addEventListener('change', renderSuratList);
+  $('suratFilterGender').addEventListener('change', renderSuratList);
 
   // drawer events
   $('btnCloseDrawer').addEventListener('click', closeDrawer);

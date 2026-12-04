@@ -18,7 +18,11 @@ Aplikasi web untuk mengelola data siswa peserta JUMBARA PMR XII PMI Kabupaten Pe
 - Dashboard statistik (total siswa, L/P, data lengkap)
 - Daftar semua siswa dengan **search** & **filter** (kelas, jenis kelamin)
 - Edit data siswa via **drawer panel** (Edit → Update)
-- **Cetak surat izin ortu (PDF)** untuk siswa mana saja
+- **Menu "Cetak Surat Izin"** — menu khusus di sidebar untuk generate surat izin ortu (PDF) per siswa:
+  - Tabel daftar siswa dengan tombol **"Cetak Surat"** per baris
+  - Search & filter (kelas, jenis kelamin)
+  - Indikator data belum lengkap (⚠) — surat tetap bisa dicetak dengan field kosong ditandai `..........`
+  - File PDF langsung diunduh ke komputer/HP admin
 - Konfigurasi:
   - **Sync daftar anggota** dari sheet JUMBARA ke CONFIG (NISN terdaftar)
   - Lihat daftar anggota terdaftar (nama + NISN sebagai PIN)
@@ -200,6 +204,14 @@ Atau bisa juga dari spreadsheet:
    - Lihat daftar anggota terdaftar (nama + NISN sebagai PIN)
    - Klik **Sync Daftar Anggota** untuk refresh daftar dari JUMBARA
    - Ganti PIN admin
+
+### Menu "Cetak Surat Izin" (di sidebar admin)
+1. Klik menu **"Cetak Surat Izin"** di sidebar
+2. Tabel daftar semua siswa muncul, dengan tombol **"Cetak Surat"** (merah) per baris
+3. Gunakan search/filter untuk mencari siswa tertentu
+4. Klik tombol **"Cetak Surat"** pada baris siswa → PDF otomatis terdownload
+5. Jika data siswa belum lengkap, ada tanda ⚠ di tombol — surat tetap bisa dicetak (field kosong jadi `..........`)
+6. Nama file PDF: `Surat_Izin_JUMBARA_<NamaSiswa>.pdf`
 
 ---
 

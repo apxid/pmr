@@ -7,7 +7,7 @@
 <title>Admin &middot; JUMBARA PMR</title>
 <style>
 /* ============================================================
-   PENTING: Ganti GAS_URL di bawah dengan URL Web App GAS Anda.
+   URL Web App GAS sudah diisi di bawah (variabel GAS_URL).
    ============================================================ */
 :root{
   --dark:#0f172a; --dark-2:#1e293b; --dark-3:#334155;
@@ -36,7 +36,8 @@ body{min-height:100vh}
 }
 .sidebar-header{padding:20px 18px;border-bottom:1px solid var(--dark-3)}
 .sidebar-header .brand{display:flex;align-items:center;gap:10px}
-.sidebar-header .logo{width:36px;height:36px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold}
+.sidebar-header .logo{width:36px;height:36px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:3px;object-fit:contain}
+.sidebar-header .logo-img{width:100%;height:100%;object-fit:contain}
 .sidebar-header h1{font-size:14px;font-weight:700;line-height:1.2}
 .sidebar-header p{font-size:11px;opacity:.7;margin-top:2px}
 .sidebar-nav{padding:14px 0;flex:1;overflow-y:auto}
@@ -62,7 +63,7 @@ body{min-height:100vh}
 /* ===== LOGIN ===== */
 .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--dark) 0%,var(--dark-2) 100%);padding:20px}
 .login-card{background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);padding:32px 28px;width:100%;max-width:380px}
-.login-card .logo{width:60px;height:60px;background:var(--red);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;color:#fff;margin:0 auto 14px}
+.login-card .logo-img{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;margin:0 auto 14px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.1)}
 .login-card h1{text-align:center;font-size:18px;font-weight:700;margin-bottom:4px}
 .login-card .sub{text-align:center;font-size:13px;color:var(--gray-500);margin-bottom:22px}
 
@@ -193,16 +194,16 @@ table.data-table tbody tr:last-child td{border-bottom:none}
 <!-- ================= LOGIN SCREEN ================= -->
 <div id="loginScreen" class="login-wrap">
   <div class="login-card">
-    <div class="logo">+</div>
+    <img src="https://yanuar-moga.github.io/pmr/assets/logo.png" alt="PMR" class="logo-img" onerror="this.style.display='none'">
     <h1>Admin Panel</h1>
     <div class="sub">Data Peserta JUMBARA PMR<br>SMP Negeri 1 Moga</div>
     <div id="loginAlert"></div>
     <div class="field">
       <label for="adminPin">PIN Admin</label>
-      <input id="adminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Masukkan PIN admin">
+      <input id="adminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="PIN admin (default: 333)">
     </div>
     <button id="btnLogin" class="btn btn-red btn-block">Masuk</button>
-    <p class="text-muted text-center mt-12" style="font-size:11px">PIN admin disimpan di sheet CONFIG spreadsheet.</p>
+    <p class="text-muted text-center mt-12" style="font-size:11px">PIN admin default <strong>333</strong> (ganti setelah login pertama). Simpan PIN di tempat aman.</p>
   </div>
 </div>
 
@@ -214,7 +215,7 @@ table.data-table tbody tr:last-child td{border-bottom:none}
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="brand">
-        <div class="logo">+</div>
+        <div class="logo"><img src="https://yanuar-moga.github.io/pmr/assets/logo.png" alt="PMR" class="logo-img" onerror="this.style.display='none'"></div>
         <div>
           <h1>JUMBARA PMR</h1>
           <p>Admin Dashboard</p>
@@ -305,31 +306,38 @@ table.data-table tbody tr:last-child td{border-bottom:none}
       <!-- ========== CONFIG ========== -->
       <section id="viewConfig" class="hidden">
         <div id="configAlert"></div>
-        <p class="text-muted" style="margin-bottom:14px">PIN digunakan untuk autentikasi siswa (anggota) dan admin. Simpan PIN di tempat aman dan hanya dibagikan ke pihak yang berwenang.</p>
+        <p class="text-muted" style="margin-bottom:14px"><strong>Model autentikasi:</strong> Siswa login memakai <strong>NISN sebagai PIN</strong> (NISN terdaftar otomatis dari sheet JUMBARA). Admin login memakai PIN admin. Ganti PIN admin secara berkala untuk keamanan.</p>
         <div class="config-grid">
           <div class="config-card">
-            <h3>PIN Anggota</h3>
-            <p class="desc">Dipakai siswa untuk login di halaman index.html dan mengubah datanya sendiri.</p>
-            <div class="field">
-              <label for="newMemberPin">PIN Baru</label>
-              <input id="newMemberPin" type="password" inputmode="numeric" maxlength="10" placeholder="Contoh: 1234">
+            <h3>Daftar Anggota (NISN terdaftar)</h3>
+            <p class="desc">Sinkronkan ulang daftar NISN siswa dari sheet JUMBARA ke CONFIG. Lakukan setelah ada penambahan/perubahan NISN siswa.</p>
+            <div id="memberInfo" style="background:var(--gray-50);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="color:var(--gray-600)">Total anggota terdaftar:</span>
+                <strong id="memberCount" style="font-size:18px;color:var(--red)">-</strong>
+              </div>
             </div>
-            <button class="btn btn-blue" id="btnUpdateMember">Update PIN Anggota</button>
+            <button class="btn btn-blue" id="btnSyncMembers">Sync Daftar Anggota Sekarang</button>
           </div>
           <div class="config-card">
             <h3>PIN Admin</h3>
-            <p class="desc">Dipakai untuk masuk ke halaman admin.html. Jangan dibagikan ke siswa.</p>
+            <p class="desc">Dipakai untuk masuk ke halaman admin.html. Jangan dibagikan ke siswa. Default: 333.</p>
             <div class="field">
-              <label for="newAdminPin">PIN Baru</label>
-              <input id="newAdminPin" type="password" inputmode="numeric" maxlength="10" placeholder="Contoh: 5678">
+              <label for="newAdminPin">PIN Admin Baru</label>
+              <input id="newAdminPin" type="password" inputmode="numeric" maxlength="10" placeholder="Min. 3 karakter" autocomplete="off">
             </div>
             <button class="btn btn-dark" id="btnUpdateAdmin">Update PIN Admin</button>
           </div>
         </div>
         <div class="config-card mt-16">
           <h3>Informasi Server</h3>
-          <p class="desc">Konfigurasi surat izin dan status koneksi backend.</p>
-          <div id="serverInfo" style="font-size:13px;color:var(--gray-700);line-height:1.7"></div>
+          <p class="desc">Konfigurasi surat izin dan detail backend.</p>
+          <div id="serverInfo" style="font-size:13px;color:var(--gray-700);line-height:1.7">Memuat...</div>
+        </div>
+        <div class="config-card mt-12">
+          <h3>Daftar Anggota Saat Ini</h3>
+          <p class="desc">Daftar NISN yang terdaftar sebagai PIN login siswa.</p>
+          <div id="memberList" style="max-height:280px;overflow-y:auto;border:1px solid var(--gray-200);border-radius:8px"></div>
         </div>
       </section>
 
@@ -803,29 +811,92 @@ async function handleDrawerSurat() {
 }
 
 /* ---------- CONFIG ---------- */
-async function handleUpdatePin(type) {
-  const inputId = (type === 'member') ? 'newMemberPin' : 'newAdminPin';
-  const val = $(inputId).value.trim();
-  if (!val) { showAlert('configAlert','error','PIN baru wajib diisi'); return; }
-  if (val.length < 3) { showAlert('configAlert','error','PIN minimal 3 karakter'); return; }
-  const btn = (type === 'member') ? $('btnUpdateMember') : $('btnUpdateAdmin');
+async function handleUpdateAdminPin() {
+  const val = $('newAdminPin').value.trim();
+  if (!val) { showAlert('configAlert','error','PIN admin baru wajib diisi'); return; }
+  if (val.length < 3) { showAlert('configAlert','error','PIN admin minimal 3 karakter'); return; }
+  const btn = $('btnUpdateAdmin');
   setLoading(btn, true, 'Menyimpan...');
   try {
-    const body = { action:'updateConfig', pin:adminPin };
-    if (type === 'member') body.newMemberPin = val;
-    else body.newAdminPin = val;
-    const r = await apiPost(body);
+    const r = await apiPost({ action:'updateAdminPin', pin:adminPin, newAdminPin:val });
     if (r.error) { showAlert('configAlert','error',r.error); setLoading(btn, false); return; }
-    if (type === 'admin') {
-      adminPin = val;
-      sessionStorage.setItem('jumbara_admin_pin', val);
-    }
-    $(inputId).value = '';
-    showAlert('configAlert','success','PIN ' + (type==='member'?'anggota':'admin') + ' berhasil diubah');
+    adminPin = val;
+    sessionStorage.setItem('jumbara_admin_pin', val);
+    $('newAdminPin').value = '';
+    showAlert('configAlert','success','PIN admin berhasil diubah. Catat PIN baru baik-baik.');
+    await loadConfigInfo();
   } catch (e) {
     showAlert('configAlert','error','Gagal: ' + e.message);
   } finally {
     setLoading(btn, false);
+  }
+}
+
+async function handleSyncMembers() {
+  clearAlert('configAlert');
+  const btn = $('btnSyncMembers');
+  setLoading(btn, true, 'Syncing...');
+  try {
+    const r = await apiGet({ action:'syncMembers', pin:adminPin });
+    if (r.error) { showAlert('configAlert','error',r.error); setLoading(btn, false); return; }
+    showAlert('configAlert','success','Berhasil sync. Total anggota terdaftar: ' + r.memberCount);
+    await loadConfigInfo();
+    // refresh daftar siswa juga (jika NISN baru ditambahkan)
+    await loadAdminData();
+  } catch (e) {
+    showAlert('configAlert','error','Gagal sync: ' + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+async function loadConfigInfo() {
+  try {
+    const r = await apiGet({ action:'getConfig', pin:adminPin });
+    if (r.error) {
+      $('serverInfo').innerHTML = '<span style="color:#dc2626">' + escapeHtml(r.error) + '</span>';
+      return;
+    }
+    const c = r.config;
+    $('memberCount').textContent = c.memberCount || 0;
+    // Render member list
+    const members = c.members || [];
+    if (members.length === 0) {
+      $('memberList').innerHTML = '<div style="padding:14px;text-align:center;color:var(--gray-500);font-size:13px">Belum ada anggota terdaftar. Klik "Sync Daftar Anggota" untuk mengisi.</div>';
+    } else {
+      $('memberList').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px">' +
+        '<thead><tr style="background:var(--gray-50);position:sticky;top:0">' +
+        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">No</th>' +
+        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">Nama</th>' +
+        '<th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--gray-200);font-size:11px;text-transform:uppercase;color:var(--gray-600)">NISN (PIN)</th>' +
+        '</tr></thead><tbody>' +
+        members.map((m, i) => '<tr><td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + (i+1) + '</td>' +
+        '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100)">' + escapeHtml(m.nama) + '</td>' +
+        '<td style="padding:7px 10px;border-bottom:1px solid var(--gray-100);font-family:monospace;color:var(--red);font-weight:600">' + escapeHtml(m.nisn) + '</td></tr>').join('') +
+        '</tbody></table>';
+    }
+    // Server info
+    let suratInfo = '';
+    try {
+      const sf = await apiGet({ action:'fields' });
+      if (sf.surat) {
+        suratInfo = '<br><strong>Detail Surat Izin:</strong><br>' +
+          '- Judul: ' + escapeHtml(sf.surat.judul) + '<br>' +
+          '- Asal Sekolah: ' + escapeHtml(sf.surat.asalSekolah) + '<br>' +
+          '- Tingkatan PMR: ' + escapeHtml(sf.surat.tingkatanPMR) + '<br>' +
+          '- Kegiatan: ' + escapeHtml(sf.surat.namaKegiatan) + '<br>' +
+          '- Hari/Tanggal: ' + escapeHtml(sf.surat.hariTanggal) + '<br>' +
+          '- Tempat: ' + escapeHtml(sf.surat.tempatKegiatan) + '<br>' +
+          '- Penyelenggara: ' + escapeHtml(sf.surat.penyelenggara) + '<br>' +
+          '- Tanggal Surat: ' + escapeHtml(sf.surat.tempatTanggalSurat);
+      }
+    } catch (e) { /* ignore */ }
+    $('serverInfo').innerHTML =
+      '<strong>Auth:</strong> Admin login pakai PIN admin; Siswa login pakai NISN sebagai PIN<br>' +
+      '<strong>PIN Admin aktif:</strong> ' + (c.adminPin ? escapeHtml(c.adminPin) : '(belum diset)') + '<br>' +
+      '<strong>Total anggota:</strong> ' + (c.memberCount || 0) + ' siswa' + suratInfo;
+  } catch (e) {
+    $('serverInfo').innerHTML = '<span style="color:#dc2626">Gagal memuat info: ' + escapeHtml(e.message) + '</span>';
   }
 }
 
@@ -838,10 +909,12 @@ function switchView(view) {
   const titles = {
     dashboard: ['Dashboard','Ringkasan data peserta JUMBARA'],
     students:  ['Data Siswa','Kelola data seluruh peserta'],
-    config:    ['Konfigurasi','Atur PIN anggota dan admin']
+    config:    ['Konfigurasi','PIN admin & daftar anggota (NISN)']
   };
   $('pageTitle').textContent = titles[view][0];
   $('pageSubtitle').textContent = titles[view][1];
+  // load config info saat masuk view config
+  if (view === 'config') loadConfigInfo();
   // close sidebar on mobile
   $('sidebar').classList.remove('open');
   $('backdropMobile').classList.remove('open');
@@ -878,8 +951,8 @@ async function init() {
   $('btnDrawerSurat').addEventListener('click', handleDrawerSurat);
 
   // config events
-  $('btnUpdateMember').addEventListener('click', () => handleUpdatePin('member'));
-  $('btnUpdateAdmin').addEventListener('click', () => handleUpdatePin('admin'));
+  $('btnSyncMembers').addEventListener('click', handleSyncMembers);
+  $('btnUpdateAdmin').addEventListener('click', handleUpdateAdminPin);
 
   // sidebar mobile
   $('menuToggle').addEventListener('click', toggleSidebar);

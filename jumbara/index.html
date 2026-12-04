@@ -6,11 +6,6 @@
 <meta name="theme-color" content="#dc2626">
 <title>Data Peserta JUMBARA PMR</title>
 <style>
-/* ============================================================
-   PENTING SEBELUM DIHOSTING KE GITHUB:
-   Ganti nilai variabel GAS_URL di bawah dengan URL Web App
-   Google Apps Script Anda (lihat README.md).
-   ============================================================ */
 :root{
   --red:#dc2626; --red-dark:#991b1b; --red-soft:#fef2f2;
   --gray-50:#f9fafb; --gray-100:#f3f4f6; --gray-200:#e5e7eb;
@@ -28,8 +23,8 @@ body{min-height:100vh;padding-bottom:40px}
 .wrap{max-width:560px;margin:0 auto;padding:0 14px}
 
 /* ===== HEADER ===== */
-.app-header{background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);color:#fff;padding:18px 14px 16px;text-align:center;box-shadow:var(--shadow);position:sticky;top:0;z-index:50}
-.app-header .logo{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:rgba(255,255,255,.15);border-radius:50%;margin-bottom:6px;font-size:24px;font-weight:bold}
+.app-header{background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);color:#fff;padding:16px 14px 18px;text-align:center;box-shadow:var(--shadow);position:sticky;top:0;z-index:50}
+.app-header .logo-img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:12px;padding:4px;margin-bottom:6px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .app-header h1{font-size:17px;font-weight:700;letter-spacing:.2px;line-height:1.2}
 .app-header p{font-size:12px;opacity:.92;margin-top:3px}
 
@@ -115,16 +110,12 @@ body{min-height:100vh;padding-bottom:40px}
 /* ===== FOOTER ===== */
 .app-footer{text-align:center;padding:24px 14px;font-size:11px;color:var(--gray-400);line-height:1.6}
 .app-footer strong{color:var(--gray-600)}
-
-/* ===== PHOTO UPLOAD ===== */
-.photo-preview{width:100%;max-height:200px;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200);margin-bottom:8px;background:var(--gray-50)}
-.photo-placeholder{width:100%;height:120px;display:flex;align-items:center;justify-content:center;background:var(--gray-50);border:1px dashed var(--gray-200);border-radius:8px;color:var(--gray-400);font-size:12px;margin-bottom:8px}
 </style>
 </head>
 <body>
 
 <header class="app-header">
-  <div class="logo">+</div>
+  <img src="https://yanuar-moga.github.io/pmr/assets/logo.png" alt="Logo PMR" class="logo-img" onerror="this.style.display='none'">
   <h1>DATA PESERTA JUMBARA PMR</h1>
   <p>SMP Negeri 1 Moga &middot; Kab. Pemalang</p>
 </header>
@@ -137,19 +128,15 @@ body{min-height:100vh;padding-bottom:40px}
       <h2>Login Anggota</h2>
       <div id="loginAlert"></div>
       <div class="field">
-        <label for="loginId">NISN atau Nomor Urut</label>
-        <input id="loginId" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 0112969023 atau 1">
-        <div class="hint">Jika NISN Anda belum terisi, gunakan Nomor Urut (lihat daftar dari pembina).</div>
-      </div>
-      <div class="field">
-        <label for="loginPin">PIN Anggota</label>
-        <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Masukkan PIN dari pembina">
+        <label for="loginNisn">Masukkan NISN Anda</label>
+        <input id="loginNisn" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 0112969023">
+        <div class="hint">NISN Anda adalah PIN login. Pastikan NISN sudah terdaftar oleh pembina.</div>
       </div>
       <button id="btnLogin" class="btn btn-red">Masuk</button>
     </div>
 
     <div class="card">
-      <p class="muted text-center">Aplikasi ini digunakan untuk melengkapi data peserta JUMBARA PMR XII PMI Kabupaten Pemalang tahun 2026.<br>Mintakan PIN kepada pembina PMR sekolah.</p>
+      <p class="muted text-center">Aplikasi ini digunakan untuk <strong>memeriksa dan memperbaiki data Anda</strong> jika ada yang salah.<br>Mintakan NISN terdaftar kepada pembina PMR sekolah.</p>
     </div>
   </section>
 
@@ -172,8 +159,13 @@ body{min-height:100vh;padding-bottom:40px}
     <!-- Alert area -->
     <div id="studentAlert" style="margin-top:14px"></div>
 
+    <!-- Info Banner -->
+    <div class="alert alert-info" style="margin-top:14px">
+      <strong>Cara pakai:</strong> Cek data Anda di bawah. Jika ada yang salah, klik <strong>Edit Data</strong>, perbaiki, lalu klik <strong>Update Data</strong>.
+    </div>
+
     <!-- Action Bar -->
-    <div class="form-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div class="form-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px">
       <div>
         <div style="font-size:13px;font-weight:600;color:var(--gray-700)">Mode Edit</div>
         <div style="font-size:11px;color:var(--gray-400);margin-top:2px">Klik EDIT untuk mengubah, lalu UPDATE untuk menyimpan</div>
@@ -200,24 +192,19 @@ body{min-height:100vh;padding-bottom:40px}
         <button id="btnCancel" class="btn btn-gray">Batal</button>
         <button id="btnUpdate" class="btn btn-green">Update Data</button>
       </div>
-      <div class="btn-row mt-8">
-        <button id="btnSurat" class="btn btn-red">Unduh Surat Izin Ortu (PDF)</button>
-      </div>
     </div>
 
     <div class="app-footer">
-      Demikian data Anda tersimpan aman di database pembina.<br>
-      <strong>SMP Negeri 1 Moga &middot; PMR Madya</strong>
+      Data Anda tersimpan aman di database pembina.<br>
+      <strong>SMP Negeri 1 Moga &middot; PMR Madya</strong><br>
+      <span style="font-size:10px;opacity:.7">v1.1</span>
     </div>
   </section>
 
 </main>
 
 <script>
-/* ============================================================
-   PENTING: Ganti URL berikut dengan URL Web App GAS Anda.
-   Lihat README.md bagian "Cara Deploy" untuk mendapatkannya.
-   ============================================================ */
+/* URL Web App GAS - sudah diisi */
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyfMBwKBWajxMLePgoLjCDbC7V7cxOkivLMfiWNhFxvZxKmjXeuORe7aLQtU5boi-nElA/exec';
 
 let FIELDS = [];
@@ -235,7 +222,7 @@ function showAlert(elId, type, msg) {
   const el = $(elId);
   if (!el) return;
   el.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(msg) + '</div>';
-  setTimeout(() => { if (el.firstChild && el.firstChild.className.includes('alert')) el.innerHTML = ''; }, 6000);
+  if (type !== 'success') setTimeout(() => { if (el.firstChild && el.firstChild.className.includes('alert')) el.innerHTML = ''; }, 6000);
 }
 function clearAlert(elId){ const el=$(elId); if(el) el.innerHTML=''; }
 
@@ -257,7 +244,6 @@ async function apiGet(params) {
   return res.json();
 }
 async function apiPost(body) {
-  // pakai text/plain agar tidak trigger CORS preflight
   const res = await fetch(GAS_URL, {
     method: 'POST',
     redirect: 'follow',
@@ -274,7 +260,6 @@ async function loadFields() {
     const r = await apiGet({ action:'fields' });
     if (r.fields) FIELDS = r.fields;
   } catch (e) {
-    // fallback ke definisi lokal jika server belum respond
     FIELDS = [
       { key:'no', label:'No', column:1, type:'text', group:'diri', editable:false },
       { key:'nama_lengkap', label:'Nama Lengkap', column:2, type:'text', group:'diri', editable:true, required:true },
@@ -366,16 +351,6 @@ function collectFormData() {
   return out;
 }
 
-function restoreFormFromData(student) {
-  FIELDS.forEach(f => {
-    const el = document.querySelector('[data-key="' + f.key + '"]');
-    if (!el) return;
-    if (el.tagName === 'TEXTAREA') el.textContent = student[f.key] || '';
-    else if (el.tagName === 'SELECT') el.value = student[f.key] || '';
-    else el.value = student[f.key] || '';
-  });
-}
-
 /* ---------- UI: Student Header ---------- */
 function renderStudentHeader(s) {
   $('studentName').textContent = s.nama_lengkap || '(Nama belum diisi)';
@@ -409,24 +384,23 @@ function renderStudentHeader(s) {
 /* ---------- HANDLERS ---------- */
 async function handleLogin() {
   clearAlert('loginAlert');
-  const id = $('loginId').value.trim();
-  const pin = $('loginPin').value.trim();
-  if (!id || !pin) {
-    showAlert('loginAlert','error','NISN/Nomor dan PIN wajib diisi');
+  const nisn = $('loginNisn').value.trim();
+  if (!nisn) {
+    showAlert('loginAlert','error','NISN wajib diisi');
     return;
   }
   const btn = $('btnLogin');
   setLoading(btn, true, 'Memuat...');
   try {
-    const r = await apiGet({ action:'getStudent', nisn:id, pin:pin });
+    // NISN berfungsi sebagai identifier sekaligus PIN
+    const r = await apiGet({ action:'getStudent', nisn:nisn, pin:nisn });
     if (r.error) {
       showAlert('loginAlert','error',r.error);
       setLoading(btn, false);
       return;
     }
     currentStudent = r.student;
-    sessionStorage.setItem('jumbara_id', id);
-    sessionStorage.setItem('jumbara_pin', pin);
+    sessionStorage.setItem('jumbara_nisn', nisn);
     renderStudentHeader(currentStudent);
     renderForm(currentStudent);
     setEditMode(false);
@@ -434,25 +408,22 @@ async function handleLogin() {
     $('studentScreen').classList.remove('hidden');
     window.scrollTo(0,0);
   } catch (e) {
-    showAlert('loginAlert','error','Gagal terhubung: ' + e.message + '. Pastikan GAS_URL sudah benar.');
+    showAlert('loginAlert','error','Gagal terhubung: ' + e.message + '. Pastikan koneksi internet aktif.');
   } finally {
     setLoading(btn, false);
   }
 }
 
 function handleLogout() {
-  sessionStorage.removeItem('jumbara_id');
-  sessionStorage.removeItem('jumbara_pin');
+  sessionStorage.removeItem('jumbara_nisn');
   currentStudent = null;
   editMode = false;
   $('studentScreen').classList.add('hidden');
   $('loginScreen').classList.remove('hidden');
-  $('loginId').value = '';
-  $('loginPin').value = '';
+  $('loginNisn').value = '';
 }
 
 function handleEdit() {
-  // snapshot data sebelum edit untuk batal
   originalSnapshot = JSON.parse(JSON.stringify(collectFormData()));
   setEditMode(true);
   $('studentAlert').innerHTML = '';
@@ -473,7 +444,6 @@ function handleCancel() {
 
 async function handleUpdate() {
   clearAlert('studentAlert');
-  // validasi field required
   for (const f of FIELDS) {
     if (f.required && f.editable) {
       const el = document.querySelector('[data-key="' + f.key + '"]');
@@ -485,21 +455,23 @@ async function handleUpdate() {
     }
   }
   const data = collectFormData();
-  const pin = sessionStorage.getItem('jumbara_pin') || '';
-  const targetId = (currentStudent.nisn || currentStudent.no || '').toString();
+  const nisn = sessionStorage.getItem('jumbara_nisn') || '';
+  // Kirim NISN sebagai pin (autentikasi: hanya pemilik NISN yang bisa update)
   const btn = $('btnUpdate');
   setLoading(btn, true, 'Menyimpan...');
   try {
-    const r = await apiPost({ action:'updateStudent', pin:pin, nisn:targetId, student:data });
+    const r = await apiPost({ action:'updateStudent', pin:nisn, nisn:nisn, student:data });
     if (r.error) {
       showAlert('studentAlert','error',r.error);
       setLoading(btn, false);
       return;
     }
     currentStudent = r.student;
+    // jika NISN berubah, update session
+    if (r.student.nisn) sessionStorage.setItem('jumbara_nisn', r.student.nisn);
     renderStudentHeader(currentStudent);
     setEditMode(false);
-    showAlert('studentAlert','success','Data berhasil disimpan. Terima kasih!');
+    showAlert('studentAlert','success','Data berhasil disimpan. Terima kasih telah memperbaiki data!');
     window.scrollTo({ top:0, behavior:'smooth' });
   } catch (e) {
     showAlert('studentAlert','error','Gagal menyimpan: ' + e.message);
@@ -508,63 +480,20 @@ async function handleUpdate() {
   }
 }
 
-async function handleSurat() {
-  clearAlert('studentAlert');
-  const targetId = (currentStudent.nisn || currentStudent.no || '').toString();
-  const pin = sessionStorage.getItem('jumbara_pin') || '';
-  const btn = $('btnSurat');
-  setLoading(btn, true, 'Membuat surat...');
-  try {
-    const r = await apiGet({ action:'generateLetter', nisn:targetId, pin:pin });
-    if (r.error) {
-      showAlert('studentAlert','error',r.error);
-      setLoading(btn, false);
-      return;
-    }
-    // decode base64 -> download
-    const b64 = r.pdf;
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-    const blob = new Blob([bytes], { type:'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = r.filename || ('Surat_Izin_' + (currentStudent.nama_lengkap||'siswa') + '.pdf');
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showAlert('studentAlert','success','Surat izin berhasil diunduh. Cek folder Downloads Anda.');
-  } catch (e) {
-    showAlert('studentAlert','error','Gagal membuat surat: ' + e.message);
-  } finally {
-    setLoading(btn, false);
-  }
-}
-
 /* ---------- INIT ---------- */
 async function init() {
   await loadFields();
-  // jika ada session, auto-restore
-  const savedId = sessionStorage.getItem('jumbara_id');
-  const savedPin = sessionStorage.getItem('jumbara_pin');
-  if (savedId && savedPin) {
-    $('loginId').value = savedId;
-    $('loginPin').value = savedPin;
+  const savedNisn = sessionStorage.getItem('jumbara_nisn');
+  if (savedNisn) {
+    $('loginNisn').value = savedNisn;
     handleLogin();
   }
-  // event listeners
   $('btnLogin').addEventListener('click', handleLogin);
   $('btnLogout').addEventListener('click', handleLogout);
   $('btnEdit').addEventListener('click', handleEdit);
   $('btnCancel').addEventListener('click', handleCancel);
   $('btnUpdate').addEventListener('click', handleUpdate);
-  $('btnSurat').addEventListener('click', handleSurat);
-  // enter key pada login
-  ['loginId','loginPin'].forEach(id => {
-    $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
-  });
+  $('loginNisn').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
 }
 
 document.addEventListener('DOMContentLoaded', init);

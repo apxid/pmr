@@ -110,6 +110,13 @@ body{min-height:100vh;padding-bottom:40px}
 /* ===== FOOTER ===== */
 .app-footer{text-align:center;padding:24px 14px;font-size:11px;color:var(--gray-400);line-height:1.6}
 .app-footer strong{color:var(--gray-600)}
+
+/* ===== FOTO UPLOAD ===== */
+.foto-preview-wrap{margin-bottom:4px}
+.foto-preview{width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200);display:block}
+.foto-placeholder{width:100%;height:140px;display:flex;align-items:center;justify-content:center;background:var(--gray-50);border:1px dashed var(--gray-200);border-radius:8px;color:var(--gray-400);font-size:13px}
+.foto-actions{gap:8px}
+.foto-upload-btn,.foto-remove-btn{flex:1;padding:10px 14px;font-size:13px}
 </style>
 </head>
 <body>
@@ -294,6 +301,12 @@ function renderForm(student) {
   function buildField(f) {
     const val = student[f.key] || '';
     const id = 'f_' + f.key;
+
+    // Special handling untuk field foto: tampilkan preview + upload button
+    if (f.key === 'foto') {
+      return buildFotoField(f, val, id);
+    }
+
     let inputHtml;
     const commonAttrs = `id="${id}" data-key="${f.key}" ${f.editable ? '' : 'disabled'}`;
     if (f.type === 'select') {
@@ -309,9 +322,125 @@ function renderForm(student) {
     return `<div class="field"><label for="${id}">${escapeHtml(f.label)}${req}</label>${inputHtml}</div>`;
   }
 
+  function buildFotoField(f, val, id) {
+    const hasPhoto = val && /^https?:\/\//.test(val);
+    const editableAttr = f.editable ? '' : 'disabled';
+    return `<div class="field">
+      <label>${escapeHtml(f.label)}</label>
+      <div class="foto-preview-wrap" id="fotoPreviewWrap">
+        ${hasPhoto
+          ? `<img src="${escapeHtml(val)}" class="foto-preview" id="fotoPreview" onerror="this.style.display='none';document.getElementById('fotoPlaceholder').style.display='flex'">
+             <div class="foto-placeholder" id="fotoPlaceholder" style="display:none">Gagal memuat foto</div>`
+          : `<div class="foto-placeholder" id="fotoPlaceholder">Belum ada foto</div>`}
+      </div>
+      <input type="hidden" id="${id}" data-key="${f.key}" value="${escapeHtml(val)}">
+      <input type="file" id="fotoFileInput" accept="image/*" style="display:none">
+      <div class="btn-row foto-actions" style="margin-top:8px">
+        <button type="button" class="btn btn-blue foto-upload-btn" id="btnUploadFoto" ${editableAttr}>Upload Foto</button>
+        ${hasPhoto ? `<button type="button" class="btn btn-gray foto-remove-btn" id="btnRemoveFoto" ${editableAttr}>Hapus</button>` : ''}
+      </div>
+      <div class="hint" id="fotoHint" style="margin-top:4px;min-height:14px"></div>
+    </div>`;
+  }
+
   $('groupDiri').innerHTML   = groups.diri.map(buildField).join('');
   $('groupKontak').innerHTML = groups.kontak.map(buildField).join('');
   $('groupOrtu').innerHTML   = groups.ortu.map(buildField).join('');
+  // Wire up foto upload events
+  wireFotoEvents();
+}
+
+/* ---------- FOTO UPLOAD ---------- */
+function compressImage(file, maxWidth, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve({ base64: dataUrl.split(',')[1], width: w, height: h });
+      };
+      img.onerror = () => reject(new Error('Gagal memuat gambar'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function wireFotoEvents() {
+  const fileInput = $('fotoFileInput');
+  const btnUpload = $('btnUploadFoto');
+  const btnRemove = $('btnRemoveFoto');
+  if (!fileInput || !btnUpload) return;
+  // Remove old listeners (clone to clear)
+  const newFileInput = fileInput.cloneNode(true);
+  fileInput.parentNode.replaceChild(newFileInput, fileInput);
+  newFileInput.addEventListener('change', handleFotoSelect);
+  btnUpload.onclick = () => newFileInput.click();
+  if (btnRemove) btnRemove.onclick = handleFotoRemove;
+}
+
+async function handleFotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    $('fotoHint').innerHTML = '<span style="color:var(--red)">File harus berupa gambar (JPG/PNG)</span>';
+    event.target.value = '';
+    return;
+  }
+  const hint = $('fotoHint');
+  hint.innerHTML = '<span style="color:var(--blue)">Memproses foto...</span>';
+  try {
+    // Compress image (max 800px, JPEG quality 0.8)
+    const { base64 } = await compressImage(file, 800, 0.8);
+    // Show local preview immediately
+    const dataUrl = 'data:image/jpeg;base64,' + base64;
+    const wrap = $('fotoPreviewWrap');
+    wrap.innerHTML = '<img src="' + dataUrl + '" class="foto-preview" id="fotoPreview">';
+    hint.innerHTML = '<span style="color:var(--blue)">Mengunggah ke server...</span>';
+    // Upload to backend
+    const nisn = sessionStorage.getItem('jumbara_nisn') || '';
+    const r = await apiPost({ action:'uploadFoto', pin:nisn, nisn:nisn, imageBase64:base64 });
+    if (r.error) {
+      hint.innerHTML = '<span style="color:var(--red)">Gagal: ' + escapeHtml(r.error) + '</span>';
+      // Revert to old preview
+      const oldUrl = $('f_foto').value;
+      if (oldUrl) {
+        wrap.innerHTML = '<img src="' + escapeHtml(oldUrl) + '" class="foto-preview" id="fotoPreview">';
+      } else {
+        wrap.innerHTML = '<div class="foto-placeholder" id="fotoPlaceholder">Belum ada foto</div>';
+      }
+      return;
+    }
+    // Update hidden input with new URL
+    $('f_foto').value = r.url;
+    // Update preview to use the real URL
+    wrap.innerHTML = '<img src="' + escapeHtml(r.url) + '" class="foto-preview" id="fotoPreview">';
+    // Update student header avatar
+    currentStudent.foto = r.url;
+    renderStudentHeader(currentStudent);
+    hint.innerHTML = '<span style="color:var(--green)">Foto berhasil diunggah! Klik "Update Data" untuk menyimpan.</span>';
+  } catch (e) {
+    hint.innerHTML = '<span style="color:var(--red)">Error: ' + escapeHtml(e.message) + '</span>';
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function handleFotoRemove() {
+  $('f_foto').value = '';
+  $('fotoPreviewWrap').innerHTML = '<div class="foto-placeholder" id="fotoPlaceholder">Belum ada foto</div>';
+  $('fotoHint').innerHTML = '<span style="color:var(--gray-400)">Foto dihapus. Klik "Update Data" untuk menyimpan perubahan.</span>';
+  // Update student header avatar to placeholder
+  currentStudent.foto = '';
+  renderStudentHeader(currentStudent);
 }
 
 /* ---------- TOGGLE EDIT MODE ---------- */
@@ -327,6 +456,10 @@ function setEditMode(on) {
       el.disabled = !on;
       if (on) el.removeAttribute('readonly'); else el.setAttribute('readonly','');
     }
+  });
+  // Enable/disable foto upload buttons based on edit mode
+  document.querySelectorAll('.foto-upload-btn, .foto-remove-btn').forEach(btn => {
+    btn.disabled = !on;
   });
   const badge = $('stateBadge');
   if (on) {

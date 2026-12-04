@@ -218,6 +218,13 @@ table.data-table tbody tr:last-child td{border-bottom:none}
 }
 .backdrop-mobile{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;display:none}
 .backdrop-mobile.open{display:block}
+
+/* ===== FOTO UPLOAD ===== */
+.foto-preview-wrap{margin-bottom:4px}
+.foto-preview{width:100%;max-height:200px;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200);display:block}
+.foto-placeholder{width:100%;height:120px;display:flex;align-items:center;justify-content:center;background:var(--gray-50);border:1px dashed var(--gray-200);border-radius:8px;color:var(--gray-500);font-size:12px}
+.foto-actions{gap:8px}
+.foto-upload-btn,.foto-remove-btn{flex:1;padding:8px 12px;font-size:12px}
 </style>
 </head>
 <body>
@@ -861,6 +868,12 @@ function renderDrawerForm(student) {
   function buildField(f) {
     const val = student[f.key] || '';
     const id = 'df_' + f.key;
+
+    // Special handling untuk field foto
+    if (f.key === 'foto') {
+      return buildDrawerFotoField(f, val, id);
+    }
+
     let inputHtml;
     const commonAttrs = `id="${id}" data-dkey="${f.key}" ${f.editable ? '' : 'disabled'}`;
     if (f.type === 'select') {
@@ -875,9 +888,116 @@ function renderDrawerForm(student) {
     const req = f.required ? ' <span style="color:var(--red)">*</span>' : '';
     return `<div class="field"><label for="${id}">${escapeHtml(f.label)}${req}</label>${inputHtml}</div>`;
   }
+  function buildDrawerFotoField(f, val, id) {
+    const hasPhoto = val && /^https?:\/\//.test(val);
+    const editableAttr = f.editable ? '' : 'disabled';
+    return `<div class="field">
+      <label>${escapeHtml(f.label)}</label>
+      <div class="foto-preview-wrap" id="dfFotoPreviewWrap">
+        ${hasPhoto
+          ? `<img src="${escapeHtml(val)}" class="foto-preview" id="dfFotoPreview" onerror="this.style.display='none';document.getElementById('dfFotoPlaceholder').style.display='flex'">
+             <div class="foto-placeholder" id="dfFotoPlaceholder" style="display:none">Gagal memuat foto</div>`
+          : `<div class="foto-placeholder" id="dfFotoPlaceholder">Belum ada foto</div>`}
+      </div>
+      <input type="hidden" id="${id}" data-dkey="${f.key}" value="${escapeHtml(val)}">
+      <input type="file" id="dfFotoFileInput" accept="image/*" style="display:none">
+      <div class="btn-row foto-actions" style="margin-top:8px">
+        <button type="button" class="btn btn-blue foto-upload-btn" id="dfBtnUploadFoto" ${editableAttr}>Upload Foto</button>
+        ${hasPhoto ? `<button type="button" class="btn btn-gray foto-remove-btn" id="dfBtnRemoveFoto" ${editableAttr}>Hapus</button>` : ''}
+      </div>
+      <div class="hint" id="dfFotoHint" style="margin-top:4px;min-height:14px;font-size:11px"></div>
+    </div>`;
+  }
   $('dgDiri').innerHTML   = groups.diri.map(buildField).join('');
   $('dgKontak').innerHTML = groups.kontak.map(buildField).join('');
   $('dgOrtu').innerHTML   = groups.ortu.map(buildField).join('');
+  // Wire up foto upload events
+  wireDrawerFotoEvents();
+}
+
+/* ---------- FOTO UPLOAD (DRAWER) ---------- */
+function compressImage(file, maxWidth, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve({ base64: dataUrl.split(',')[1], width: w, height: h });
+      };
+      img.onerror = () => reject(new Error('Gagal memuat gambar'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function wireDrawerFotoEvents() {
+  const fileInput = $('dfFotoFileInput');
+  const btnUpload = $('dfBtnUploadFoto');
+  const btnRemove = $('dfBtnRemoveFoto');
+  if (!fileInput || !btnUpload) return;
+  const newFileInput = fileInput.cloneNode(true);
+  fileInput.parentNode.replaceChild(newFileInput, fileInput);
+  newFileInput.addEventListener('change', handleDrawerFotoSelect);
+  btnUpload.onclick = () => newFileInput.click();
+  if (btnRemove) btnRemove.onclick = handleDrawerFotoRemove;
+}
+
+async function handleDrawerFotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    $('dfFotoHint').innerHTML = '<span style="color:var(--red)">File harus gambar</span>';
+    event.target.value = '';
+    return;
+  }
+  const hint = $('dfFotoHint');
+  hint.innerHTML = '<span style="color:var(--blue)">Memproses...</span>';
+  try {
+    const { base64 } = await compressImage(file, 800, 0.8);
+    const dataUrl = 'data:image/jpeg;base64,' + base64;
+    const wrap = $('dfFotoPreviewWrap');
+    wrap.innerHTML = '<img src="' + dataUrl + '" class="foto-preview" id="dfFotoPreview">';
+    hint.innerHTML = '<span style="color:var(--blue)">Mengunggah...</span>';
+    // Upload using admin pin
+    const targetId = (currentEditStudent.nisn || currentEditStudent.no || '').toString();
+    const r = await apiPost({ action:'uploadFoto', pin:adminPin, nisn:targetId, imageBase64:base64 });
+    if (r.error) {
+      hint.innerHTML = '<span style="color:var(--red)">' + escapeHtml(r.error) + '</span>';
+      const oldUrl = $('df_foto').value;
+      if (oldUrl) {
+        wrap.innerHTML = '<img src="' + escapeHtml(oldUrl) + '" class="foto-preview" id="dfFotoPreview">';
+      } else {
+        wrap.innerHTML = '<div class="foto-placeholder" id="dfFotoPlaceholder">Belum ada foto</div>';
+      }
+      return;
+    }
+    $('df_foto').value = r.url;
+    wrap.innerHTML = '<img src="' + escapeHtml(r.url) + '" class="foto-preview" id="dfFotoPreview">';
+    currentEditStudent.foto = r.url;
+    updateDrawerHeader(currentEditStudent);
+    hint.innerHTML = '<span style="color:var(--green)">Foto terunggah! Klik Update untuk simpan.</span>';
+  } catch (e) {
+    hint.innerHTML = '<span style="color:var(--red)">' + escapeHtml(e.message) + '</span>';
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function handleDrawerFotoRemove() {
+  $('df_foto').value = '';
+  $('dfFotoPreviewWrap').innerHTML = '<div class="foto-placeholder" id="dfFotoPlaceholder">Belum ada foto</div>';
+  $('dfFotoHint').innerHTML = '<span style="color:var(--gray-500)">Foto dihapus. Klik Update untuk simpan.</span>';
+  currentEditStudent.foto = '';
+  updateDrawerHeader(currentEditStudent);
 }
 
 function setDrawerEditMode(on) {
@@ -889,6 +1009,10 @@ function setDrawerEditMode(on) {
     if (!f.editable) { el.disabled = true; return; }
     el.disabled = !on;
     if (on) el.removeAttribute('readonly'); else el.setAttribute('readonly','');
+  });
+  // Enable/disable foto upload buttons in drawer
+  document.querySelectorAll('#drawerForm .foto-upload-btn, #drawerForm .foto-remove-btn').forEach(btn => {
+    btn.disabled = !on;
   });
   const badge = $('drawerStateBadge');
   if (on) {

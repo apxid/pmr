@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#dc2626">
+<title>Data Peserta JUMBARA PMR</title>
+<style>
+/* ============================================================
+   PENTING SEBELUM DIHOSTING KE GITHUB:
+   Ganti nilai variabel GAS_URL di bawah dengan URL Web App
+   Google Apps Script Anda (lihat README.md).
+   ============================================================ */
+:root{
+  --red:#dc2626; --red-dark:#991b1b; --red-soft:#fef2f2;
+  --gray-50:#f9fafb; --gray-100:#f3f4f6; --gray-200:#e5e7eb;
+  --gray-400:#9ca3af; --gray-600:#4b5563; --gray-700:#374151; --gray-900:#111827;
+  --green:#16a34a; --green-dark:#15803d; --green-soft:#f0fdf4;
+  --amber:#d97706; --amber-soft:#fffbeb;
+  --blue:#2563eb; --blue-soft:#eff6ff;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.05);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--gray-900);background:var(--gray-100);-webkit-text-size-adjust:100%;line-height:1.5}
+body{min-height:100vh;padding-bottom:40px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* ===== HEADER ===== */
+.app-header{background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);color:#fff;padding:18px 14px 16px;text-align:center;box-shadow:var(--shadow);position:sticky;top:0;z-index:50}
+.app-header .logo{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:rgba(255,255,255,.15);border-radius:50%;margin-bottom:6px;font-size:24px;font-weight:bold}
+.app-header h1{font-size:17px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+.app-header p{font-size:12px;opacity:.92;margin-top:3px}
+
+/* ===== LOGIN ===== */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;margin-top:14px}
+.card h2{font-size:15px;font-weight:700;color:var(--gray-700);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";display:inline-block;width:4px;height:16px;background:var(--red);border-radius:2px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:5px}
+.field .hint{font-size:11px;color:var(--gray-400);font-weight:400;margin-top:4px}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 12px;font-size:15px;border:1px solid var(--gray-200);
+  border-radius:8px;background:#fff;color:var(--gray-900);transition:border-color .15s,box-shadow .15s;
+  -webkit-appearance:none;appearance:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.12)
+}
+.field textarea{resize:vertical;min-height:70px;line-height:1.4}
+.field input:disabled,.field select:disabled,.field textarea:disabled{
+  background:var(--gray-50);color:var(--gray-600);border-color:var(--gray-200)
+}
+.field input[readonly]{background:var(--gray-50)}
+
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:13px 16px;font-size:15px;font-weight:600;border:none;border-radius:8px;cursor:pointer;transition:background-color .15s,transform .05s;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{background:var(--red-dark)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:var(--green-dark)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:#1d4ed8}
+.btn-gray{background:var(--gray-200);color:var(--gray-700)}
+.btn-gray:hover{background:var(--gray-400)}
+.btn-outline{background:transparent;border:1.5px solid var(--gray-200);color:var(--gray-700)}
+.btn-outline:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn-row .btn{flex:1}
+
+/* ===== ALERTS ===== */
+.alert{padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;line-height:1.45}
+.alert-error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.alert-success{background:var(--green-soft);color:var(--green-dark);border:1px solid #bbf7d0}
+.alert-info{background:var(--blue-soft);color:#1e40af;border:1px solid #bfdbfe}
+.alert-warn{background:var(--amber-soft);color:var(--amber);border:1px solid #fde68a}
+
+/* ===== STUDENT VIEW ===== */
+.student-header{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-top:14px;display:flex;align-items:center;gap:12px}
+.student-avatar{width:54px;height:54px;border-radius:50%;background:var(--gray-200);object-fit:cover;flex-shrink:0;border:2px solid var(--gray-200)}
+.avatar-wrap{position:relative;width:54px;height:54px;flex-shrink:0}
+.avatar-wrap .student-avatar{position:absolute;inset:0}
+.avatar-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#fff;background:linear-gradient(135deg,var(--red),var(--red-dark));border-radius:50%}
+.student-info{flex:1;min-width:0}
+.student-info .name{font-size:15px;font-weight:700;color:var(--gray-900);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.student-info .meta{font-size:12px;color:var(--gray-600);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px}
+.student-info .meta span{white-space:nowrap}
+
+.section-divider{margin:18px 0 10px;font-size:12px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.section-divider::after{content:"";flex:1;height:1px;background:var(--gray-200)}
+.section-divider::before{content:"";width:6px;height:6px;background:var(--red);border-radius:50%}
+
+.form-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+.form-card .field:last-child{margin-bottom:4px}
+
+/* ===== STATE BADGE ===== */
+.state-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.state-readonly{background:var(--gray-100);color:var(--gray-600)}
+.state-edit{background:var(--amber-soft);color:var(--amber)}
+.state-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ===== UTIL ===== */
+.hidden{display:none!important}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+.spinner-dark{border-color:rgba(0,0,0,.15);border-top-color:var(--gray-700)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.muted{color:var(--gray-400);font-size:12px}
+.text-center{text-align:center}
+.mt-12{margin-top:12px}.mt-8{margin-top:8px}
+
+/* ===== FOOTER ===== */
+.app-footer{text-align:center;padding:24px 14px;font-size:11px;color:var(--gray-400);line-height:1.6}
+.app-footer strong{color:var(--gray-600)}
+
+/* ===== PHOTO UPLOAD ===== */
+.photo-preview{width:100%;max-height:200px;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200);margin-bottom:8px;background:var(--gray-50)}
+.photo-placeholder{width:100%;height:120px;display:flex;align-items:center;justify-content:center;background:var(--gray-50);border:1px dashed var(--gray-200);border-radius:8px;color:var(--gray-400);font-size:12px;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo">+</div>
+  <h1>DATA PESERTA JUMBARA PMR</h1>
+  <p>SMP Negeri 1 Moga &middot; Kab. Pemalang</p>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <section id="loginScreen">
+    <div class="card">
+      <h2>Login Anggota</h2>
+      <div id="loginAlert"></div>
+      <div class="field">
+        <label for="loginId">NISN atau Nomor Urut</label>
+        <input id="loginId" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 0112969023 atau 1">
+        <div class="hint">Jika NISN Anda belum terisi, gunakan Nomor Urut (lihat daftar dari pembina).</div>
+      </div>
+      <div class="field">
+        <label for="loginPin">PIN Anggota</label>
+        <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Masukkan PIN dari pembina">
+      </div>
+      <button id="btnLogin" class="btn btn-red">Masuk</button>
+    </div>
+
+    <div class="card">
+      <p class="muted text-center">Aplikasi ini digunakan untuk melengkapi data peserta JUMBARA PMR XII PMI Kabupaten Pemalang tahun 2026.<br>Mintakan PIN kepada pembina PMR sekolah.</p>
+    </div>
+  </section>
+
+  <!-- ================= STUDENT VIEW ================= -->
+  <section id="studentScreen" class="hidden">
+
+    <!-- Student Header (foto + nama) -->
+    <div class="student-header">
+      <div class="avatar-wrap">
+        <div class="avatar-placeholder" id="avatarPlaceholder">?</div>
+        <img id="studentAvatar" class="student-avatar" alt="Foto" style="display:none">
+      </div>
+      <div class="student-info">
+        <div class="name" id="studentName">-</div>
+        <div class="meta" id="studentMeta"></div>
+      </div>
+      <button id="btnLogout" class="btn btn-outline" style="width:auto;padding:8px 12px;font-size:12px">Keluar</button>
+    </div>
+
+    <!-- Alert area -->
+    <div id="studentAlert" style="margin-top:14px"></div>
+
+    <!-- Action Bar -->
+    <div class="form-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--gray-700)">Mode Edit</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:2px">Klik EDIT untuk mengubah, lalu UPDATE untuk menyimpan</div>
+      </div>
+      <span id="stateBadge" class="state-badge state-readonly"><span class="state-dot"></span>READ-ONLY</span>
+    </div>
+
+    <!-- Data Diri -->
+    <div class="section-divider">Data Diri</div>
+    <div class="form-card" id="groupDiri"></div>
+
+    <!-- Kontak -->
+    <div class="section-divider">Kontak Siswa</div>
+    <div class="form-card" id="groupKontak"></div>
+
+    <!-- Data Orang Tua -->
+    <div class="section-divider">Data Orang Tua / Wali</div>
+    <div class="form-card" id="groupOrtu"></div>
+
+    <!-- Tombol Aksi Utama -->
+    <div id="actionButtons">
+      <button id="btnEdit" class="btn btn-blue">Edit Data</button>
+      <div class="btn-row hidden" id="updateRow">
+        <button id="btnCancel" class="btn btn-gray">Batal</button>
+        <button id="btnUpdate" class="btn btn-green">Update Data</button>
+      </div>
+      <div class="btn-row mt-8">
+        <button id="btnSurat" class="btn btn-red">Unduh Surat Izin Ortu (PDF)</button>
+      </div>
+    </div>
+
+    <div class="app-footer">
+      Demikian data Anda tersimpan aman di database pembina.<br>
+      <strong>SMP Negeri 1 Moga &middot; PMR Madya</strong>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ============================================================
+   PENTING: Ganti URL berikut dengan URL Web App GAS Anda.
+   Lihat README.md bagian "Cara Deploy" untuk mendapatkannya.
+   ============================================================ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyfMBwKBWajxMLePgoLjCDbC7V7cxOkivLMfiWNhFxvZxKmjXeuORe7aLQtU5boi-nElA/exec';
+
+let FIELDS = [];
+let currentStudent = null;
+let editMode = false;
+let originalSnapshot = null;
+
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (s) => {
+  if (s === null || s === undefined) s = '';
+  return s.toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+
+function showAlert(elId, type, msg) {
+  const el = $(elId);
+  if (!el) return;
+  el.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(msg) + '</div>';
+  setTimeout(() => { if (el.firstChild && el.firstChild.className.includes('alert')) el.innerHTML = ''; }, 6000);
+}
+function clearAlert(elId){ const el=$(elId); if(el) el.innerHTML=''; }
+
+function setLoading(btn, loading, text) {
+  if (loading) {
+    btn.dataset.origText = btn.textContent;
+    btn.innerHTML = '<span class="spinner"></span> ' + (text || 'Memuat...');
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = btn.dataset.origText || btn.textContent;
+    btn.disabled = false;
+  }
+}
+
+async function apiGet(params) {
+  const url = GAS_URL + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url, { method:'GET', redirect:'follow' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function apiPost(body) {
+  // pakai text/plain agar tidak trigger CORS preflight
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+/* ---------- LOAD FIELD DEFINITIONS ---------- */
+async function loadFields() {
+  try {
+    const r = await apiGet({ action:'fields' });
+    if (r.fields) FIELDS = r.fields;
+  } catch (e) {
+    // fallback ke definisi lokal jika server belum respond
+    FIELDS = [
+      { key:'no', label:'No', column:1, type:'text', group:'diri', editable:false },
+      { key:'nama_lengkap', label:'Nama Lengkap', column:2, type:'text', group:'diri', editable:true, required:true },
+      { key:'nisn', label:'NISN', column:3, type:'text', group:'diri', editable:true },
+      { key:'jenis_kelamin', label:'Jenis Kelamin', column:4, type:'select', group:'diri', editable:true, options:['Laki-laki','Perempuan'] },
+      { key:'kelas', label:'Kelas', column:5, type:'text', group:'diri', editable:true },
+      { key:'tempat_tgl_lahir', label:'Tempat, Tgl Lahir', column:6, type:'text', group:'diri', editable:true },
+      { key:'agama', label:'Agama', column:7, type:'text', group:'diri', editable:true },
+      { key:'golongan_darah', label:'Golongan Darah', column:8, type:'select', group:'diri', editable:true, options:['A','B','AB','O','Tidak Tahu'] },
+      { key:'hobi', label:'Hobi', column:9, type:'textarea', group:'diri', editable:true },
+      { key:'alamat', label:'Alamat', column:10, type:'textarea', group:'diri', editable:true },
+      { key:'riwayat_penyakit', label:'Riwayat Penyakit/Alergi', column:11, type:'text', group:'diri', editable:true },
+      { key:'foto', label:'URL Foto', column:18, type:'text', group:'diri', editable:true },
+      { key:'no_hp_anak', label:'No HP Anak', column:12, type:'tel', group:'kontak', editable:true },
+      { key:'nama_ortu', label:'Nama Orang Tua/Wali', column:13, type:'text', group:'ortu', editable:true },
+      { key:'tempat_tgl_lahir_ortu', label:'Tempat, Tgl Lahir Ortu', column:14, type:'text', group:'ortu', editable:true },
+      { key:'pekerjaan', label:'Pekerjaan', column:15, type:'text', group:'ortu', editable:true },
+      { key:'alamat_ortu', label:'Alamat Ortu', column:16, type:'textarea', group:'ortu', editable:true },
+      { key:'no_hp_ortu', label:'No HP Ortu', column:17, type:'tel', group:'ortu', editable:true }
+    ];
+  }
+}
+
+/* ---------- RENDER FORM ---------- */
+function renderForm(student) {
+  const groups = { diri:[], kontak:[], ortu:[] };
+  FIELDS.forEach(f => {
+    if (!groups[f.group]) groups[f.group] = [];
+    groups[f.group].push(f);
+  });
+
+  function buildField(f) {
+    const val = student[f.key] || '';
+    const id = 'f_' + f.key;
+    let inputHtml;
+    const commonAttrs = `id="${id}" data-key="${f.key}" ${f.editable ? '' : 'disabled'}`;
+    if (f.type === 'select') {
+      const opts = (f.options || []).map(o => `<option value="${escapeHtml(o)}" ${o===val?'selected':''}>${escapeHtml(o)}</option>`).join('');
+      inputHtml = `<select ${commonAttrs}><option value="">-- pilih --</option>${opts}</select>`;
+    } else if (f.type === 'textarea') {
+      inputHtml = `<textarea ${commonAttrs} rows="3">${escapeHtml(val)}</textarea>`;
+    } else {
+      const inpType = (f.type === 'tel') ? 'tel' : 'text';
+      inputHtml = `<input type="${inpType}" ${commonAttrs} value="${escapeHtml(val)}" autocomplete="off">`;
+    }
+    const req = f.required ? ' <span style="color:var(--red)">*</span>' : '';
+    return `<div class="field"><label for="${id}">${escapeHtml(f.label)}${req}</label>${inputHtml}</div>`;
+  }
+
+  $('groupDiri').innerHTML   = groups.diri.map(buildField).join('');
+  $('groupKontak').innerHTML = groups.kontak.map(buildField).join('');
+  $('groupOrtu').innerHTML   = groups.ortu.map(buildField).join('');
+}
+
+/* ---------- TOGGLE EDIT MODE ---------- */
+function setEditMode(on) {
+  editMode = on;
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.dataset.key;
+    const f = FIELDS.find(x => x.key === key);
+    if (!f) return;
+    if (!f.editable) {
+      el.disabled = true;
+    } else {
+      el.disabled = !on;
+      if (on) el.removeAttribute('readonly'); else el.setAttribute('readonly','');
+    }
+  });
+  const badge = $('stateBadge');
+  if (on) {
+    badge.className = 'state-badge state-edit';
+    badge.innerHTML = '<span class="state-dot"></span>EDIT MODE';
+  } else {
+    badge.className = 'state-badge state-readonly';
+    badge.innerHTML = '<span class="state-dot"></span>READ-ONLY';
+  }
+  $('btnEdit').classList.toggle('hidden', on);
+  $('updateRow').classList.toggle('hidden', !on);
+}
+
+function collectFormData() {
+  const out = {};
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.dataset.key;
+    const f = FIELDS.find(x => x.key === key);
+    if (!f || !f.editable) return;
+    out[key] = el.value.trim();
+  });
+  return out;
+}
+
+function restoreFormFromData(student) {
+  FIELDS.forEach(f => {
+    const el = document.querySelector('[data-key="' + f.key + '"]');
+    if (!el) return;
+    if (el.tagName === 'TEXTAREA') el.textContent = student[f.key] || '';
+    else if (el.tagName === 'SELECT') el.value = student[f.key] || '';
+    else el.value = student[f.key] || '';
+  });
+}
+
+/* ---------- UI: Student Header ---------- */
+function renderStudentHeader(s) {
+  $('studentName').textContent = s.nama_lengkap || '(Nama belum diisi)';
+  const metaParts = [];
+  if (s.kelas) metaParts.push('<span>Kelas: ' + escapeHtml(s.kelas) + '</span>');
+  if (s.nisn) metaParts.push('<span>NISN: ' + escapeHtml(s.nisn) + '</span>');
+  if (s.jenis_kelamin) metaParts.push('<span>' + escapeHtml(s.jenis_kelamin) + '</span>');
+  $('studentMeta').innerHTML = metaParts.join('');
+
+  const avatar = $('studentAvatar');
+  const placeholder = $('avatarPlaceholder');
+  const initial = (s.nama_lengkap || '?').charAt(0).toUpperCase();
+  placeholder.textContent = initial;
+  if (s.foto && /^https?:\/\//.test(s.foto)) {
+    avatar.style.display = '';
+    placeholder.style.display = 'none';
+    avatar.src = s.foto;
+    avatar.onerror = () => {
+      avatar.style.display = 'none';
+      placeholder.style.display = '';
+      placeholder.textContent = initial;
+    };
+  } else {
+    avatar.style.display = 'none';
+    avatar.removeAttribute('src');
+    placeholder.style.display = '';
+    placeholder.textContent = initial;
+  }
+}
+
+/* ---------- HANDLERS ---------- */
+async function handleLogin() {
+  clearAlert('loginAlert');
+  const id = $('loginId').value.trim();
+  const pin = $('loginPin').value.trim();
+  if (!id || !pin) {
+    showAlert('loginAlert','error','NISN/Nomor dan PIN wajib diisi');
+    return;
+  }
+  const btn = $('btnLogin');
+  setLoading(btn, true, 'Memuat...');
+  try {
+    const r = await apiGet({ action:'getStudent', nisn:id, pin:pin });
+    if (r.error) {
+      showAlert('loginAlert','error',r.error);
+      setLoading(btn, false);
+      return;
+    }
+    currentStudent = r.student;
+    sessionStorage.setItem('jumbara_id', id);
+    sessionStorage.setItem('jumbara_pin', pin);
+    renderStudentHeader(currentStudent);
+    renderForm(currentStudent);
+    setEditMode(false);
+    $('loginScreen').classList.add('hidden');
+    $('studentScreen').classList.remove('hidden');
+    window.scrollTo(0,0);
+  } catch (e) {
+    showAlert('loginAlert','error','Gagal terhubung: ' + e.message + '. Pastikan GAS_URL sudah benar.');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+function handleLogout() {
+  sessionStorage.removeItem('jumbara_id');
+  sessionStorage.removeItem('jumbara_pin');
+  currentStudent = null;
+  editMode = false;
+  $('studentScreen').classList.add('hidden');
+  $('loginScreen').classList.remove('hidden');
+  $('loginId').value = '';
+  $('loginPin').value = '';
+}
+
+function handleEdit() {
+  // snapshot data sebelum edit untuk batal
+  originalSnapshot = JSON.parse(JSON.stringify(collectFormData()));
+  setEditMode(true);
+  $('studentAlert').innerHTML = '';
+}
+
+function handleCancel() {
+  if (originalSnapshot) {
+    FIELDS.forEach(f => {
+      const el = document.querySelector('[data-key="' + f.key + '"]');
+      if (!el || !f.editable) return;
+      if (el.tagName === 'TEXTAREA') el.textContent = originalSnapshot[f.key] || '';
+      else if (el.tagName === 'SELECT') el.value = originalSnapshot[f.key] || '';
+      else el.value = originalSnapshot[f.key] || '';
+    });
+  }
+  setEditMode(false);
+}
+
+async function handleUpdate() {
+  clearAlert('studentAlert');
+  // validasi field required
+  for (const f of FIELDS) {
+    if (f.required && f.editable) {
+      const el = document.querySelector('[data-key="' + f.key + '"]');
+      if (el && !el.value.trim()) {
+        showAlert('studentAlert','error','Field wajib belum diisi: ' + f.label);
+        el.focus();
+        return;
+      }
+    }
+  }
+  const data = collectFormData();
+  const pin = sessionStorage.getItem('jumbara_pin') || '';
+  const targetId = (currentStudent.nisn || currentStudent.no || '').toString();
+  const btn = $('btnUpdate');
+  setLoading(btn, true, 'Menyimpan...');
+  try {
+    const r = await apiPost({ action:'updateStudent', pin:pin, nisn:targetId, student:data });
+    if (r.error) {
+      showAlert('studentAlert','error',r.error);
+      setLoading(btn, false);
+      return;
+    }
+    currentStudent = r.student;
+    renderStudentHeader(currentStudent);
+    setEditMode(false);
+    showAlert('studentAlert','success','Data berhasil disimpan. Terima kasih!');
+    window.scrollTo({ top:0, behavior:'smooth' });
+  } catch (e) {
+    showAlert('studentAlert','error','Gagal menyimpan: ' + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+async function handleSurat() {
+  clearAlert('studentAlert');
+  const targetId = (currentStudent.nisn || currentStudent.no || '').toString();
+  const pin = sessionStorage.getItem('jumbara_pin') || '';
+  const btn = $('btnSurat');
+  setLoading(btn, true, 'Membuat surat...');
+  try {
+    const r = await apiGet({ action:'generateLetter', nisn:targetId, pin:pin });
+    if (r.error) {
+      showAlert('studentAlert','error',r.error);
+      setLoading(btn, false);
+      return;
+    }
+    // decode base64 -> download
+    const b64 = r.pdf;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type:'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = r.filename || ('Surat_Izin_' + (currentStudent.nama_lengkap||'siswa') + '.pdf');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showAlert('studentAlert','success','Surat izin berhasil diunduh. Cek folder Downloads Anda.');
+  } catch (e) {
+    showAlert('studentAlert','error','Gagal membuat surat: ' + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+/* ---------- INIT ---------- */
+async function init() {
+  await loadFields();
+  // jika ada session, auto-restore
+  const savedId = sessionStorage.getItem('jumbara_id');
+  const savedPin = sessionStorage.getItem('jumbara_pin');
+  if (savedId && savedPin) {
+    $('loginId').value = savedId;
+    $('loginPin').value = savedPin;
+    handleLogin();
+  }
+  // event listeners
+  $('btnLogin').addEventListener('click', handleLogin);
+  $('btnLogout').addEventListener('click', handleLogout);
+  $('btnEdit').addEventListener('click', handleEdit);
+  $('btnCancel').addEventListener('click', handleCancel);
+  $('btnUpdate').addEventListener('click', handleUpdate);
+  $('btnSurat').addEventListener('click', handleSurat);
+  // enter key pada login
+  ['loginId','loginPin'].forEach(id => {
+    $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
